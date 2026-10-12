@@ -115,7 +115,7 @@ export function AdminShell({ children }) {
           </div>
         </div>
 
-        <div className="flex w-full max-w-[1100px] flex-1 flex-col overflow-y-auto px-6 py-4 md:px-0">
+        <div className="flex w-full max-w-[1100px] flex-1 flex-col px-6 py-4 md:px-0">
           <div className="flex-1">{children}</div>
         </div>
       </div>
