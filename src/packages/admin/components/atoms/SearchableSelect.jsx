@@ -12,12 +12,14 @@ function normalizeOption(option) {
 export function SearchableSelect({
   name,
   label,
+  placeholder,
   value: controlledValue,
   defaultValue,
   options = [],
   required = false,
   disabled = false,
   readOnly = false,
+  loading = false,
   allowAdd = false,
   clearable = true, // NEW: shows a ✕ clear button once something is selected
   emptyLabel, // NEW: e.g. "All Companies" — renders as a selectable "no value" row at the top of the list
@@ -26,17 +28,17 @@ export function SearchableSelect({
 }) {
   const defaults = useContext(DefaultsContext);
   const isControlled = controlledValue !== undefined;
-  const initialValue = isControlled ? controlledValue : (defaults?.[name] ?? defaultValue ?? "");
+  const initialValue = isControlled
+    ? controlledValue
+    : defaultValue !== undefined
+    ? defaultValue
+    : (defaults?.[name] ?? "");
 
   const normalizedOptions = options.map(normalizeOption);
-  const labelFor = (val) => {
-    if (!val) return emptyLabel ?? "";
-    const found = normalizedOptions.find((o) => o.value === val)?.label;
-    return found ?? val;
-  };
 
-  const [value, setValue] = useState(initialValue);
-  const [query, setQuery] = useState(labelFor(initialValue));
+  const [internalValue, setInternalValue] = useState(initialValue);
+  const [hasTouched, setHasTouched] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(null);
   const [filterText, setFilterText] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -44,35 +46,34 @@ export function SearchableSelect({
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef(null);
   const inputRef = useRef(null);
-  const touchedRef = useRef(false);
 
-  useEffect(() => {
-    if (isControlled || touchedRef.current) return;
-    setValue(initialValue);
-    setQuery(labelFor(initialValue));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialValue, options]);
+  const value = isControlled
+    ? controlledValue
+    : hasTouched
+    ? internalValue
+    : initialValue;
 
-  useEffect(() => {
-    if (!isControlled) return;
-    setValue(controlledValue);
-    setQuery(labelFor(controlledValue));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controlledValue, options]);
+  const displayValue = (() => {
+    if (!value) return emptyLabel ?? "";
+    const found = normalizedOptions.find((o) => o.value === value)?.label;
+    if (found !== undefined) return found;
+    if (selectedOption && selectedOption.value === value) return selectedOption.label;
+    if (loading) return "";
+    return value;
+  })();
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (!containerRef.current?.contains(event.target)) {
         setIsOpen(false);
         setAdding(false);
-        setQuery(labelFor(value));
+        setFilterText("");
       }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, []);
 
   const normalizedFilter = filterText.trim().toLowerCase();
   const filteredOptions = normalizedOptions
@@ -92,9 +93,9 @@ export function SearchableSelect({
   const showEmptyRow = Boolean(emptyLabel) && !normalizedFilter;
 
   const choose = (optionValue, optionLabel = optionValue) => {
-    touchedRef.current = true;
-    setValue(optionValue);
-    setQuery(optionLabel);
+    setHasTouched(true);
+    setInternalValue(optionValue);
+    setSelectedOption(optionValue ? { value: optionValue, label: optionLabel } : null);
     setFilterText("");
     setHighlightedIndex(0);
     onChange?.(optionValue);
@@ -143,7 +144,7 @@ export function SearchableSelect({
     } else if (event.key === "Escape") {
       event.preventDefault();
       setIsOpen(false);
-      setQuery(labelFor(value));
+      setFilterText("");
     } else if (event.key === "Backspace" && filterText === "" && value) {
       // Backspacing on an empty search box while something is selected
       // clears the selection — mirrors how native comboboxes often behave.
@@ -154,7 +155,17 @@ export function SearchableSelect({
   const showClearButton = clearable && !disabled && !readOnly && Boolean(value);
 
   return (
-    <div ref={containerRef} className="relative flex w-full flex-col gap-1.5">
+    <div
+      ref={containerRef}
+      className="relative flex w-full flex-col gap-1.5"
+      onBlur={(event) => {
+        if (!containerRef.current?.contains(event.relatedTarget)) {
+          setIsOpen(false);
+          setAdding(false);
+          setFilterText("");
+        }
+      }}
+    >
       <label htmlFor={`${name}-search`} className="text-sm font-medium text-gray-700">
         {label}
         {required && <span className="ml-1 text-red-500">*</span>}
@@ -166,7 +177,7 @@ export function SearchableSelect({
           ref={inputRef}
           id={`${name}-search`}
           type="text"
-          value={isOpen ? filterText : query}
+          value={isOpen ? filterText : displayValue}
           disabled={disabled}
           readOnly={readOnly}
           autoComplete="off"
@@ -176,14 +187,13 @@ export function SearchableSelect({
             openPicker();
           }}
           onChange={(event) => {
-            touchedRef.current = true;
             setFilterText(event.target.value);
             setIsOpen(true);
             setHighlightedIndex(0);
           }}
           onKeyDown={handleKeyDown}
           className="w-full cursor-pointer rounded-sm border border-gray-200 bg-white px-3 py-2 pr-16 text-sm text-gray-900 shadow-sm transition-colors focus:border-black focus:ring-2 focus:ring-black/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100"
-          placeholder={emptyLabel || label}
+          placeholder={placeholder || emptyLabel || label}
         />
 
         <div className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">

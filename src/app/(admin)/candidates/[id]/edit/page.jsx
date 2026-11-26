@@ -189,22 +189,42 @@ export default function CandidateEditPage({ idOverride } = {}) {
 
   const appliedCountry = appliedCountryOverride ?? data?.item?.appliedCountry ?? "";
 
+  const isCompanyChanged =
+    Boolean(selectedCompanyId) && selectedCompanyId !== data?.item?.companyId;
+  const isCompanyPending =
+    Boolean(companyId) && (companyLoading || companyData?.item?.id !== companyId);
+
   // Applied category options = the selected company's open vacancy
   // positions. Always keep the candidate's currently-saved category in the
   // list too, even if that vacancy has since closed, so editing an existing
   // candidate doesn't silently blank out their saved value.
+  const savedAppliedCategory = isCompanyChanged ? null : data?.item?.appliedCategory;
+  const savedVisaProfession = isCompanyChanged ? null : data?.item?.visaProfession;
+
   const vacancyPositions = (companyData?.item?.vacancies ?? [])
-    .filter((v) => v.status === "open")
+    .filter(
+      (v) =>
+        v.status === "open" ||
+        v.id === savedAppliedCategory ||
+        v.id === savedVisaProfession,
+    )
     .map((v) => ({ value: v.id, label: v.position }));
+
+  if (
+    savedAppliedCategory &&
+    data?.item?.vacancy?.id === savedAppliedCategory &&
+    !vacancyPositions.some((v) => v.value === savedAppliedCategory)
+  ) {
+    vacancyPositions.push({
+      value: data.item.vacancy.id,
+      label: data.item.vacancy.position,
+    });
+  }
 
   // Both profession fields use the same company vacancy list, while their
   // selected values remain independent. Keep saved values available when a
   // vacancy has since closed or the saved values differ from one another.
-  const professionOptions = Array.from(
-    new Set([
-      ...vacancyPositions,
-    ].filter(Boolean)),
-  );
+  const professionOptions = vacancyPositions;
 
   const isQatar = ["qatar", "qa"].includes(appliedCountry.toLowerCase());
 
@@ -347,12 +367,14 @@ export default function CandidateEditPage({ idOverride } = {}) {
                 key={companyId ?? "no-company"}
                 name="appliedCategory"
                 label="Applied category"
+                defaultValue={isCompanyChanged ? "" : undefined}
                 options={professionOptions}
-                disabled={ro("application") || !companyId || companyLoading}
+                loading={isCompanyPending}
+                disabled={ro("application") || !companyId || isCompanyPending}
                 placeholder={
                   !companyId
                     ? "Select a company first"
-                    : companyLoading
+                    : isCompanyPending
                     ? "Loading vacancies…"
                     : professionOptions.length
                     ? "Select applied category"
@@ -385,6 +407,7 @@ export default function CandidateEditPage({ idOverride } = {}) {
                 name="visaProfession"
                 label="Visa profession"
                 options={professionOptions}
+                loading={isCompanyPending}
                 disabled={ro("visa")}
               />
             </div>

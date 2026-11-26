@@ -22,6 +22,23 @@ export default function CandidateDetailsPage() {
   const { id } = useParams();
   const { data, isLoading } = useGet(`/candidates/${id}`);
   const candidate = data?.item;
+  const needsCompanyVacancies =
+    Boolean(candidate?.companyId) &&
+    ((Boolean(candidate?.appliedCategory) &&
+      !candidate?.vacancy?.position &&
+      !candidate?.appliedCategoryName) ||
+      Boolean(candidate?.visaProfession));
+  const { data: companyData } = useGet(
+    needsCompanyVacancies ? `/companies/${candidate.companyId}` : null
+  );
+  const companyVacancies = companyData?.item?.vacancies ?? [];
+  const appliedCategoryName =
+    candidate?.vacancy?.position ??
+    candidate?.appliedCategoryName ??
+    companyVacancies.find((v) => v.id === candidate?.appliedCategory)?.position;
+  const visaProfessionName =
+    companyVacancies.find((v) => v.id === candidate?.visaProfession)?.position ??
+    candidate?.visaProfession;
   const photoUrl = candidate?.documents?.find((document) => document.type === "photo")?.url ?? null;
 
   if (isLoading || !candidate) {
@@ -105,7 +122,7 @@ export default function CandidateDetailsPage() {
             <ReadField label="Applied country" value={candidate.appliedCountry} />
             <ReadField
               label="Applied category"
-              value={candidate.vacancy?.position ?? candidate.appliedCategoryName}
+              value={appliedCategoryName}
             />
             <ReadField label="Month" value={candidate.month} />
           </ReadRow>
@@ -128,7 +145,7 @@ export default function CandidateDetailsPage() {
           <ReadRow>
             <ReadField label="Visa number" value={candidate.visaNumber} />
             <ReadField label="Visa status" value={candidate.visaStatus} />
-            <ReadField label="Visa profession" value={candidate.visaProfession} />
+            <ReadField label="Visa profession" value={visaProfessionName} />
           </ReadRow>
           <ReadRow>
             <ReadField label="Visa received date" value={formatDate(candidate.visaReceivedDate)} />
