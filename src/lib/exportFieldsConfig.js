@@ -35,6 +35,7 @@ export const EXPORT_FIELD_GROUPS = [
       { key: "visaExpiryDate", label: "Visa Expiry Date" },
       { key: "qvcStatus", label: "QVC Status" },
       { key: "mofaStatus", label: "MOFA Status" },
+      { key: "molStatus", label: "MOL Status" },
     ],
   },
   {
