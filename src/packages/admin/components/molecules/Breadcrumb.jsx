@@ -1,6 +1,8 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight, House } from "lucide-react";
+import { getEntities } from "../../lib/runtime.config.js";
+import { capitalise } from "../../utils/utils.js";
 
 export default function Breadcrumb() {
   const pathname = usePathname();
@@ -8,8 +10,10 @@ export default function Breadcrumb() {
   if (pathname === "/") return null;
 
   const segments = pathname.split("/").filter(Boolean);
+  const entities = getEntities() ?? {};
   const crumbs = segments.map((segment, i) => ({
-    label: segment.charAt(0).toUpperCase() + segment.slice(1),
+    // Top-level entity routes use their configured label, e.g. /companies -> Vacancies.
+    label: entities[segment]?.label ?? capitalise(segment),
     path: "/" + segments.slice(0, i + 1).join("/"),
   }));
 

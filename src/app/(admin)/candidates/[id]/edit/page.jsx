@@ -52,11 +52,12 @@ const SECTION_OWNERS = {
 const SECTION_FIELDS = {
   application: [
     "appliedCountry", "appliedCategory", "month",
-    "companyId", "reference", "remarks", "isSelected",
+    "companyId", "reference", "remarks", "interviewStatus",
   ],
   visa: [
     "visaNumber", "visaStatus", "visaProfession", "visaRemarks",
     "visaReceivedDate", "visaExpiryDate", "qvcStatus", "mofaStatus",
+    "dofeStatus", "molStatus", "labourStatus",
   ],
   flight: ["flightStatus", "deploymentOn"],
   medical: ["medicalStatus", "pccStatus"],
@@ -72,47 +73,33 @@ const MONTH_OPTIONS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
-const VISA_STATUS_OPTIONS = ["Waiting", "Received", "Rejected"];
+const VISA_STATUS_OPTIONS = ["Not applied", "Waiting", "Received", "Rejected"];
+const DOFE_STATUS_OPTIONS = ["Not entered", "Pending", "Entered"];
+const MOL_STATUS_OPTIONS = ["Not entered", "Pending", "Approved", "Rejected"];
+const LABOUR_STATUS_OPTIONS = ["Not entered", "Pending", "Approved", "Rejected"];
 const QVC_STATUS_OPTIONS = ["Cleared", "Pending", "Revisit Required", "Unfit"];
-const MOFA_STATUS_OPTIONS = ["Pending", "Attested", "Rejected"];
+const MOFA_STATUS_OPTIONS = ["Not entered", "Pending", "Attested", "Rejected"];
 const FLIGHT_STATUS_OPTIONS = ["Not flown", "Flown"];
 const MEDICAL_STATUS_OPTIONS = ["Fit", "Unfit", "Pending"];
 const PCC_STATUS_OPTIONS = ["Pending", "Received"];
 
-function SelectedStatusField({ defaultValue, readOnly }) {
-  const [selectedValue, setSelectedValue] = useState(Boolean(defaultValue));
+function InterviewStatusField({ defaultValue, legacySelected, readOnly }) {
+  const initialValue =
+    defaultValue ??
+    (legacySelected == null
+      ? "Pending"
+      : legacySelected
+        ? "Selected"
+        : "Not selected");
 
   return (
-    <fieldset className="flex min-w-0 flex-1 flex-col gap-1.5 sm:min-w-[260px]">
-      <legend className="text-sm font-medium text-gray-700">Selected</legend>
-      <input type="hidden" name="isSelected" value={String(selectedValue)} />
-      <div className="flex gap-3 pt-1">
-        {[
-          { label: "Yes", value: true },
-          { label: "No", value: false },
-        ].map(({ label, value }) => (
-          <label
-            key={label}
-            className={`flex flex-1 items-center gap-2 whitespace-nowrap rounded-sm border px-3 py-2.5 text-sm capitalize transition-colors sm:py-2 ${
-              selectedValue === value
-                ? "border-black bg-gray-100 text-black"
-                : "border-gray-200 text-gray-700"
-            } ${readOnly ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-gray-50"}`}
-          >
-            <input
-              type="radio"
-              name="isSelectedRadio"
-              value={label}
-              checked={selectedValue === value}
-              onChange={() => setSelectedValue(value)}
-              disabled={readOnly}
-              className="h-4 w-4 accent-black"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <SearchableSelect
+      name="interviewStatus"
+      label="Interview status"
+      options={["Selected", "Not selected", "Pending"]}
+      defaultValue={initialValue}
+      disabled={readOnly}
+    />
   );
 }
 
@@ -165,6 +152,7 @@ export default function CandidateEditPage({ idOverride } = {}) {
   const apiPath = "/candidates";
   const { data, isLoading: loading } = useGet(isNew ? null : `${apiPath}/${id}`);
   const [appliedCountryOverride, setAppliedCountryOverride] = useState(null);
+  const [visaStatusOverride, setVisaStatusOverride] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
 
   // Tracks whichever company is currently selected in the "companyId"
@@ -207,6 +195,12 @@ export default function CandidateEditPage({ idOverride } = {}) {
   );
 
   const isQatar = ["qatar", "qa"].includes(appliedCountry.toLowerCase());
+
+  // Visa dates are only meaningful once the visa has been received, so the
+  // default status is "Not applied" and the dates stay locked until then.
+  const storedVisaStatus = visaStatusOverride ?? data?.item?.visaStatus;
+  const visaStatus = storedVisaStatus || "Not applied";
+  const isVisaReceived = visaStatus.trim().toLowerCase() === "received";
 
   const identityReadOnly = !(isAdmin || role === ROLES.FRONT_DESK);
   const existingPhotoUrl = data?.item?.documents?.find((i) => i.type === "photo")?.url ?? null;
@@ -360,8 +354,9 @@ export default function CandidateEditPage({ idOverride } = {}) {
                 }
               />
               <Input name="reference" placeholder="Reference" readOnly={ro("application")} />
-              <SelectedStatusField
-                defaultValue={data?.item?.isSelected}
+              <InterviewStatusField
+                defaultValue={data?.item?.interviewStatus}
+                legacySelected={data?.item?.isSelected}
                 readOnly={ro("application")}
               />
             </div>
@@ -379,6 +374,8 @@ export default function CandidateEditPage({ idOverride } = {}) {
                 name="visaStatus"
                 label="Visa status"
                 options={VISA_STATUS_OPTIONS}
+                value={visaStatus}
+                onChange={(value) => setVisaStatusOverride(value)}
                 disabled={ro("visa")}
               />
               <SearchableSelect
@@ -389,8 +386,18 @@ export default function CandidateEditPage({ idOverride } = {}) {
               />
             </div>
             <div className={ROW}>
-              <Input name="visaReceivedDate" type="date" placeholder="Visa received date" readOnly={ro("visa")} />
-              <Input name="visaExpiryDate" type="date" placeholder="Visa expiry date" readOnly={ro("visa")} />
+              <Input
+                name="visaReceivedDate"
+                type="date"
+                placeholder="Visa received date"
+                disabled={ro("visa") || !isVisaReceived}
+              />
+              <Input
+                name="visaExpiryDate"
+                type="date"
+                placeholder="Visa expiry date"
+                disabled={ro("visa") || !isVisaReceived}
+              />
             </div>
             <div className={ROW}>
               {isQatar && (
@@ -401,10 +408,35 @@ export default function CandidateEditPage({ idOverride } = {}) {
                   disabled={ro("visa")}
                 />
               )}
+              {isQatar && (
+                <SearchableSelect
+                  name="molStatus"
+                  label="MOL status"
+                  options={MOL_STATUS_OPTIONS}
+                  defaultValue="Not entered"
+                  disabled={ro("visa")}
+                />
+              )}
               <SearchableSelect
                 name="mofaStatus"
                 label="MOFA status"
                 options={MOFA_STATUS_OPTIONS}
+                defaultValue="Not entered"
+                disabled={ro("visa")}
+              />
+            </div>
+            <div className={ROW}>
+              <SearchableSelect
+                name="dofeStatus"
+                label="DOFE entry"
+                options={DOFE_STATUS_OPTIONS}
+                disabled={ro("visa")}
+              />
+              <SearchableSelect
+                name="labourStatus"
+                label="Labour approval"
+                options={LABOUR_STATUS_OPTIONS}
+                defaultValue="Not entered"
                 disabled={ro("visa")}
               />
             </div>

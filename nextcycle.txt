@@ -1,0 +1,41 @@
+Next cycle: recruitment flow audit follow-ups
+
+Intended flow
+Candidate recorded -> interview decision -> Selected -> DOFE -> MOFA -> Visa
+-> Labour approval -> QVC (Qatar only) -> MOL (Qatar only)
+
+Discrepancies to resolve
+
+1. Align display order
+   - Dashboard currently orders workload cards: DOFE, Labour, Visa, MOFA, QVC,
+     MOL. Desired: DOFE, MOFA, Visa, Labour, QVC, MOL.
+   - Candidate edit form groups workflow fields under Visa and currently places
+     Visa, QVC/MOL, MOFA, DOFE, Labour. Reorganize to reflect the lifecycle.
+
+2. Decide and implement workflow gates
+   - Statuses can currently be updated independently; API/UI do not require
+     completion of earlier steps before later steps or prevent skipping/reverting.
+   - Define which transitions are allowed before adding enforcement.
+
+3. Make role ownership consistent and enforce it server-side
+   - UI assigns DOFE, MOFA, Visa, Labour, QVC, and MOL to the single Visa role.
+   - Candidate PATCH is authenticated but does not enforce field-level role
+     ownership, so UI restrictions can be bypassed.
+   - Decide whether each stage needs its own operational role.
+
+4. Normalize Qatar gating
+   - Candidate form gates QVC/MOL using appliedCountry; dashboard gates them
+     using the selected company's country. Choose one canonical source and use
+     it consistently.
+
+5. Decide candidate registration/assignment boundary
+   - Candidate creation requires a company, but vacancy assignment can be empty.
+     Candidates without a vacancy cannot appear in a vacancy dashboard pipeline.
+   - Confirm whether intake should allow unassigned candidates and how they
+     enter selection for a vacancy.
+
+6. Fix notification audience names
+   - Status notification rules use roles such as visa_team and recruiter, while
+     valid app roles are admin, frontdesk, flight, visa, and medical. Since
+     notifications are fetched/published by exact role, intended users may miss
+     stage-change notifications.
