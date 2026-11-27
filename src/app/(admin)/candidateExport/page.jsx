@@ -7,7 +7,7 @@ import CandidatePickerTable from "@/components/organisms/CandidatePickerTable";
 import ExportBucketBar from "@/components/organisms/ExportBucketBar";
 import ExportFieldsModal from "@/components/organisms/ExportFieldsModal";
 
-const VISA_STATUS_OPTIONS = ["Waiting", "Received", "Rejected"];
+const VISA_STATUS_OPTIONS = ["Not applied", "Waiting", "Received", "Rejected"];
 
 function tomorrowISODate() {
   const d = new Date();

@@ -32,17 +32,19 @@ export const candidates = defineEntity({
       field: "visaStatus",
       label: "Visa Status",
       options: [
+        { value: "Not applied", label: "Not applied" },
         { value: "Waiting", label: "Waiting" },
         { value: "Received", label: "Received" },
         { value: "Rejected", label: "Rejected" },
       ],
     },
     {
-      field: "isSelected",
-      label: "Selected",
+      field: "interviewStatus",
+      label: "Interview status",
       options: [
-        { value: true, label: "Yes" },
-        { value: false, label: "No" },
+        { value: "Selected", label: "Selected" },
+        { value: "Not selected", label: "Not selected" },
+        { value: "Pending", label: "Pending" },
       ],
     },
     {

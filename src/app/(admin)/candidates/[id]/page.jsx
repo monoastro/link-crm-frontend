@@ -51,6 +51,9 @@ export default function CandidateDetailsPage() {
   }
 
   const expiry = expiryInfo(candidate.visaExpiryDate);
+  const isQatar = ["qatar", "qa"].includes(
+    String(candidate.appliedCountry ?? "").toLowerCase()
+  );
 
   return (
     <AdminLayout title={candidate.name ?? "Candidate"}>
@@ -130,7 +133,7 @@ export default function CandidateDetailsPage() {
             <ReadField label="Company" value={candidate.company?.name ?? candidate.companyName} />
             <ReadField label="Reference" value={candidate.reference} />
             <ReadField label="Offer status" value={candidate.offerStatus} />
-            <ReadField label="Selected" value={candidate.isSelected ? "Yes" : "No"} />
+            <ReadField label="Interview status" value={candidate.interviewStatus ?? (candidate.isSelected ? "Selected" : "Not selected")} />
           </ReadRow>
           <ReadRow>
             <ReadField
@@ -157,12 +160,13 @@ export default function CandidateDetailsPage() {
             />
           </ReadRow>
           <ReadRow>
-            <ReadField label="QVC status" value={candidate.qvcStatus} />
+            {isQatar && <ReadField label="QVC status" value={candidate.qvcStatus} />}
             <ReadField label="MOFA status" value={candidate.mofaStatus} />
             <ReadField label="DOFE status" value={candidate.dofeStatus} />
           </ReadRow>
           <ReadRow>
-            <ReadField label="MOL status" value={candidate.molStatus} />
+            {isQatar && <ReadField label="MOL status" value={candidate.molStatus} />}
+            <ReadField label="Labour approval" value={candidate.labourStatus} />
             <ReadField label="Tashreeh status" value={candidate.tashreehStatus} />
           </ReadRow>
           <ReadField label="Visa remarks" value={candidate.visaRemarks} multiline />

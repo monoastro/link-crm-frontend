@@ -82,7 +82,7 @@ export function AdminChildrenLayout({ name, tablefields, actions, bulkActions })
         {/* Header card */}
         <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm sm:px-5 sm:py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold text-gray-900">{capitalise(name)}</h2>
+            <h2 className="truncate text-lg font-semibold text-gray-900">{entityConfig?.label ?? capitalise(name)}</h2>
             {typeof entity?.data?.totalDocs === "number" && (
               <p className="text-sm text-gray-500">{entity.data.totalDocs} total</p>
             )}

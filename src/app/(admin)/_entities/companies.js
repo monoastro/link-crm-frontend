@@ -1,13 +1,13 @@
 // src/entities/companies.js
 import { defineEntity } from "@/packages/admin/index.jsx";
-import { Building2 } from "lucide-react";
+import { BriefcaseBusiness } from "lucide-react";
 
 export const companies = defineEntity({
   slug: "companies",
-  label: "Companies",
-  icon: Building2,
+  label: "Vacancies",
+  icon: BriefcaseBusiness,
   titleField: "name",
-  addLabel: "Add Company",
+  addLabel: "Add Company / Vacancy",
   rowHref: (company) => `/companies/${company.id}`,
   editHref: (company) => `/companies/${company.id}/edit`,
   roles: ["admin"],
